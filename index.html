@@ -72,9 +72,18 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 .opt input{width:22px;height:22px;accent-color:var(--acc)}
 .small{font-size:14px}.muted{color:var(--mut)}
 @media(max-width:560px){.live{grid-template-columns:1fr}}
+.stage.big{position:fixed;inset:0;z-index:50;background:#000;padding:0;overflow:hidden}
+.big .wrap{max-width:none;padding:0;height:100%;position:relative}
+.big .top,.big .voice,.big .find,.big #capBox,.big #driveBig,.big .legend,.big .meter,.big #againB,.big #nextB{display:none!important}
+.big .player{position:absolute;inset:0;margin:0;border-radius:0;aspect-ratio:auto}
+.big .live{display:grid!important;position:absolute;left:0;right:0;top:0;height:28%;margin:0;grid-template-columns:auto 1fr;gap:10px;align-items:stretch;padding:4px 8px;background:#06191dcc;z-index:2;pointer-events:none}
+.big .note{align-self:center}.big .note b{font-size:clamp(26px,6vh,44px)}.big .note span{font-size:13px}
+.big .live{grid-template-rows:100%}.big .cvw{position:relative;height:100%;min-height:0;overflow:hidden}.big #liveCv{position:absolute;inset:0;width:100%;height:100%;background:transparent}
+.big .ctl{position:absolute;right:8px;bottom:8px;margin:0;z-index:3;gap:6px}
+.big .ctl button{min-height:40px;padding:4px 12px;font-size:14px;background:#000a;border-color:#fff6}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<section class="stage"><div class="wrap">
+<section class="stage" id="stg"><div class="wrap">
 <div class="top"><h1>노래방 연습</h1><span class="chip" id="state">대기 중</span></div>
 <div class="voice">
 <button id="micBtn" aria-label="음성 대화 켜기">🎤</button>
@@ -84,11 +93,11 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 <div class="player"><div id="yt"></div><div class="ph" id="ph">노래 제목을 말하면 영상이 여기 나와요.<br>가이드를 따 둔 곡은 따라가야 할 음정 선이 함께 보여요.</div></div>
 <div class="live">
 <div class="note"><b id="lN">–</b><span id="lC">부르면 지금 음이 보여요</span><div class="meter"><i id="needle"></i></div></div>
-<div><canvas id="liveCv"></canvas><div class="legend"><i style="background:var(--gd)"></i>따라갈 음정 (가이드)<i style="background:#3fd1a6;width:8px"></i>맞음<i style="background:#ff5a3c;width:8px"></i>벗어남</div></div>
+<div class="cvw"><canvas id="liveCv"></canvas><div class="legend"><i style="background:var(--gd)"></i>따라갈 음정 (가이드)<i style="background:#3fd1a6;width:8px"></i>맞음<i style="background:#ff5a3c;width:8px"></i>벗어남</div></div>
 </div>
 <div id="capBox"><b id="capT">가이드 따는 중</b><div class="small" id="capS" style="color:#b9d6d8">휴대폰 볼륨을 크게, 주변은 조용하게. 이어폰은 빼 주세요.</div><div class="prog"><i id="capP"></i></div></div>
 <div id="driveBig"><b id="dN">녹음 중</b>노래가 끝나면 자동으로 분석해서 말해 드려요.</div>
-<div class="ctl"><button class="pri" id="stopB" disabled>⏹ 정지</button><button id="againB" disabled>⟳ 다시 부르기</button><button id="nextB" disabled>⏭ 다른 영상</button></div>
+<div class="ctl"><button class="pri" id="stopB" disabled>⏹ 정지</button><button id="againB" disabled>⟳ 다시 부르기</button><button id="nextB" disabled>⏭ 다른 영상</button><button id="bigB">⛶ 크게 보기</button></div>
 </div></section>
 
 <main class="wrap">
@@ -274,6 +283,12 @@ function again(){if(!YTP)return speak('먼저 노래 제목을 말해 주세요.
 $('findF').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim();if(q){unlock();play(q,false)}});
 $('nextB').addEventListener('click',nextVersion);$('againB').addEventListener('click',again);
 $('stopB').addEventListener('click',()=>stopAll(true));
+function setBig(on){const st=$('stg');st.classList.toggle('big',on);$('bigB').textContent=on?'↙ 작게 보기':'⛶ 크게 보기';
+ if(on){const f=st.requestFullscreen?st.requestFullscreen():null;if(f&&f.then)f.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}
+ else{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+ setTimeout(()=>{if(!ses)plot($('liveCv'),[],[],{win:[5,3],now:0})},300)}
+$('bigB').addEventListener('click',()=>setBig(!$('stg').classList.contains('big')));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&$('stg').classList.contains('big'))setBig(false)});
 
 /* ---------- guide capture queue ---------- */
 let capQ=[],capI=0,capOk=0;
